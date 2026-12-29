@@ -1,126 +1,86 @@
-var currentArticle;
+var ONION = 0;
+var NOT = 1;
+
+var currentTitle;
+var number;
 var score = 0;
+var highscore = 0;
+var lastFiftyArticles = [];
 var onionButton = document.getElementById('onion-button');
 var notButton = document.getElementById('not-button');
 var titleElement = document.getElementById('article-title');
 var scoreElement = document.getElementById('score');
-var loaderElement = document.getElementById('loader');
-var highscoreElement = document.getElementById('high-score');
-var snackbarContainer = document.querySelector('#toast-container');
-var lastArticleLink = document.getElementById('last-article');
-var lastFiftyArticles = [];
-var number;
+var highscoreElement = document.getElementById('high-score-value');
+var verdictElement = document.getElementById('verdict');
+var verdictResult = document.getElementById('verdict-result');
+var verdictDetail = document.getElementById('verdict-detail');
+var canStore = storageAvailable('localStorage');
 
-if (storageAvailable('localStorage')) {
-	var highscore = localStorage.getItem('onion-highscore');
-	highscoreElement.style.display = "block";
-	if (localStorage.getItem('onion-highscore')) {
-		highscoreElement.innerHTML = "High Score: " + highscore;
-	}
+if (canStore) {
+	highscore = Number(localStorage.getItem('onion-highscore')) || 0;
+	highscoreElement.textContent = highscore;
+	document.getElementById('high-score').hidden = false;
 }
 
-function toTitleCase(str) {
-    return str.replace(/\w\S*/g, function(txt){return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();});
-}
-
-setNewTitle();	
+setNewTitle();
 
 onionButton.addEventListener('click', function() {
-	if (number === 0) {
-		var data = {
-			message: 'You got it right!',
-			timeout: 1000
-		};
-		snackbarContainer.MaterialSnackbar.showSnackbar(data);
-		lastArticleLink.href = currentArticle.url;
-		setNewTitle();
-		score += 1;
-		if (highscore !== undefined) {
-			if (score > highscore) {
-				highscore = score;
-				localStorage.setItem('onion-highscore', highscore);
-				highscoreElement.innerHTML = "High Score: " + highscore;
-			}
-		}	
-		scoreElement.innerHTML = score;
-	} else {
-		var data = {
-			message: 'Nope, maybe next time.',
-			timeout: 1000
-		};
-		snackbarContainer.MaterialSnackbar.showSnackbar(data);
-		lastArticleLink.href = currentArticle.url;
-		setNewTitle();
-	}
-}, false);
+	guess(ONION);
+});
 
 notButton.addEventListener('click', function() {
-	if (number === 1) {
-		var data = {
-			message: 'You got it right!',
-			timeout: 1000
-		};
-		snackbarContainer.MaterialSnackbar.showSnackbar(data);
-		lastArticleLink.href = currentArticle.url;
-		setNewTitle();
-		score += 1;
-		if (highscore !== undefined) {
-			if (score > highscore) {
-				highscore = score;
-				localStorage.setItem('onion-highscore', highscore);
-				highscoreElement.innerHTML = "High Score: " + highscore;
-			}
-		}	
-		scoreElement.innerHTML = score;
-	} else {
-		var data = {
-			message: 'Nope, maybe next time.',
-			timeout: 1000
-		};
-		snackbarContainer.MaterialSnackbar.showSnackbar(data);
-		lastArticleLink.href = currentArticle.url;
-		setNewTitle();
-	}
-}, false);
+	guess(NOT);
+});
 
-function setNewTitle() {
-	titleElement.style.display = "none";
-	loaderElement.style.display = "block";
-	number = Math.round(Math.random());
-	if (number === 0) {
-		reddit.random("theonion").fetch(function(res) {
-		    currentArticle = res[0].data.children[0].data;
-		    if (lastFiftyArticles.indexOf(currentArticle.title) > 0) {
-		    	setNewTitle();
-		    } else {
-		    	titleElement.innerHTML = toTitleCase(currentArticle.title);
-			    if (lastFiftyArticles.length < 50) {
-			    	lastFiftyArticles.push(currentArticle.title);
-			    } else {
-			    	lastFiftyArticles.shift();
-			    	lastFiftyArticles.push(currentArticle.title);
-			    }
-			    titleElement.style.display = "block";
-			    loaderElement.style.display = "none";
-		    }
-		});
-	} else {
-		reddit.random("nottheonion").fetch(function(res) {
-		    currentArticle = res[0].data.children[0].data;
-		    if (lastFiftyArticles.indexOf(currentArticle.title) > 0) {
-		    	setNewTitle();
-		    } else {
-				titleElement.innerHTML = toTitleCase(currentArticle.title);
-			    if (lastFiftyArticles.length < 50) {
-			    	lastFiftyArticles.push(currentArticle.title);
-			    } else {
-			    	lastFiftyArticles.shift();
-			    	lastFiftyArticles.push(currentArticle.title);
-			    }
-			    titleElement.style.display = "block";
-			    loaderElement.style.display = "none";
-		    } 
-		});
+document.addEventListener('keydown', function(e) {
+	if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+	if (e.key === 'ArrowLeft') guess(ONION);
+	if (e.key === 'ArrowRight') guess(NOT);
+});
+
+function toTitleCase(str) {
+	return str.replace(/\w\S*/g, function(txt) {
+		return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+	});
+}
+
+function guess(answer) {
+	var correct = answer === number;
+	verdictElement.className = correct ? 'right' : 'wrong';
+	verdictResult.textContent = correct ? 'Right' : 'Wrong';
+	verdictDetail.textContent = (number === ONION ? 'The Onion: ' : 'Not The Onion: ') + toTitleCase(currentTitle);
+	if (correct) {
+		score += 1;
+		scoreElement.textContent = score;
+		if (canStore && score > highscore) {
+			highscore = score;
+			localStorage.setItem('onion-highscore', highscore);
+			highscoreElement.textContent = highscore;
+		}
+	}
+	setNewTitle(answer);
+}
+
+function setNewTitle(lastAnswer) {
+	// Pick the source first so it stays 50/50 even though the lists differ in size.
+	number = Math.random() < 0.5 ? ONION : NOT;
+	var headlines = number === ONION ? HEADLINES.onion : HEADLINES.not;
+	do {
+		currentTitle = headlines[Math.floor(Math.random() * headlines.length)];
+	} while (lastFiftyArticles.indexOf(currentTitle) !== -1);
+	lastFiftyArticles.push(currentTitle);
+	if (lastFiftyArticles.length > 50) {
+		lastFiftyArticles.shift();
+	}
+	showTitle(toTitleCase(currentTitle), lastAnswer);
+}
+
+function showTitle(title, lastAnswer) {
+	titleElement.textContent = title;
+	titleElement.className = title.length > 110 ? 'long' : title.length > 60 ? 'medium' : '';
+	if (lastAnswer !== undefined) {
+		void titleElement.offsetWidth; // restart the animation
+		titleElement.classList.add(lastAnswer === ONION ? 'from-left' : 'from-right');
 	}
 }
 

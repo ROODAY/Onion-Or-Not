@@ -1,59 +1,184 @@
-* {
-  margin: 0;
-}
-html, body {
-  height: 100%;
+@font-face {
+	font-family: "League Gothic";
+	src: url("../fonts/league-gothic.woff2") format("woff2");
+	font-display: swap;
 }
 
-#article-title {
-	text-align: center;
+@font-face {
+	font-family: "Libre Franklin";
+	src: url("../fonts/libre-franklin.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+:root {
+	--green: #00693e;
+	--green-deep: #004d2d;
+	--paper: #fff;
+	--ink: #000;
+	--yellow: #ffd83d;
+	--red-onion: #7a1f4b;
+	--gutter: clamp(1.25rem, 5vw, 4.5rem);
+	--tooth: 12px;
+}
+
+* {
+	box-sizing: border-box;
+	margin: 0;
+}
+
+body {
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	min-height: 100vh;
+	min-height: 100dvh;
+	background: var(--green);
+	color: #fff;
+	font: 500 1rem/1.4 "Libre Franklin", Arial, sans-serif;
+	overflow-x: hidden;
+}
+
+header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.25rem 2rem;
+	padding: 1rem var(--gutter);
+}
+
+.name {
+	font: 400 2rem/1 "League Gothic", Impact, sans-serif;
+}
+
+.scores {
+	display: flex;
+	gap: 1.5rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.scores strong {
+	font-weight: 800;
+	color: var(--yellow);
+}
+
+/* The bottom edge is serrated, like newsprint cut on the press. */
+main {
+	display: flex;
+	align-items: center;
+	padding: 2rem var(--gutter) calc(2rem + var(--tooth));
+	background: var(--paper);
+	color: var(--ink);
+	-webkit-mask: conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg) 50% / calc(var(--tooth) * 2) 100%;
+	mask: conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg) 50% / calc(var(--tooth) * 2) 100%;
+}
+
+h1 {
+	max-width: 24em;
+	font: 400 clamp(3.75rem, 8.5vw, 7.5rem)/1 "League Gothic", Impact, sans-serif;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+}
+
+h1.medium {
+	font-size: clamp(3.25rem, 6.8vw, 6rem);
+}
+
+h1.long {
+	font-size: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+footer {
+	position: relative;
+	margin-top: -1px;
+	background: var(--green);
+	padding: 1rem var(--gutter) 1.75rem;
+}
+
+#verdict {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 2.8rem;
+	margin-bottom: 1rem;
+}
+
+#verdict-result {
+	flex: none;
+	padding: 0.2rem 0.6rem;
+	font-weight: 800;
+}
+
+#verdict-result:empty {
 	display: none;
 }
 
-#score {
-	text-align: center;
+.right #verdict-result {
+	background: var(--yellow);
+	color: var(--ink);
 }
 
-#onion-button, #not-button {
-	margin: 0 auto;
+.wrong #verdict-result {
+	background: var(--red-onion);
 }
 
-.text-center {
-	text-align: center;
+#verdict-detail {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
 }
 
-.mdl-layout__header {
-	background-color: #00693E;
+.answers {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.75rem;
 }
 
-.mdl-button.mdl-button--colored {
-    background-color: #00693E;
+button {
+	padding: 1.1rem 0.5rem;
+	border: 3px solid #fff;
+	border-radius: 0;
+	background: var(--green-deep);
+	color: #fff;
+	font: 400 clamp(1.75rem, 4vw, 2.75rem)/1 "League Gothic", Impact, sans-serif;
+	cursor: pointer;
+	touch-action: manipulation;
 }
 
-.mdl-button--raised.mdl-button--colored {
-    background: #00693E;
+button:active {
+	background: var(--yellow);
+	border-color: var(--yellow);
+	color: var(--ink);
 }
 
-.mdl-button--raised.mdl-button--colored:hover {
-    background-color: #018C53;
+@media (hover: hover) {
+	button:hover {
+		background: #fff;
+		color: var(--green-deep);
+	}
 }
 
-.mdl-button--raised.mdl-button--colored:active {
-    background-color: #018C53;
+button:focus-visible {
+	outline: 4px solid var(--yellow);
+	outline-offset: 3px;
 }
 
-.mdl-button--raised.mdl-button--colored:focus:not(:active) {
-    background-color: #018C53;
+/* A new headline slides in from the side you picked. */
+@media (prefers-reduced-motion: no-preference) {
+	h1.from-left {
+		animation: from-left 0.22s ease-out;
+	}
+
+	h1.from-right {
+		animation: from-right 0.22s ease-out;
+	}
 }
 
-#loader {
-	margin: 0 auto;
+@keyframes from-left {
+	from { transform: translateX(-3rem); opacity: 0; }
 }
 
-.mdl-layout__content {
-  overflow-y: hidden;
-}
-
-#high-score {
-  display: none;
+@keyframes from-right {
+	from { transform: translateX(3rem); opacity: 0; }
 }
