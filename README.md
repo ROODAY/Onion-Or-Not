@@ -9,6 +9,4 @@ Headlines come from a fixed list in `js/headlines.js`, since Reddit removed `/ra
 
     node tools/build-headlines.js path/to/OnionOrNot.csv
 
-After editing `js/main.js`, regenerate the minified copy:
-
-    npx terser js/main.js -c -m -o js/main.min.js
+There is no build step for the page itself. Fonts are League Gothic and Libre Franklin, both under the SIL Open Font License.

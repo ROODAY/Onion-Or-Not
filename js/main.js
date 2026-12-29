@@ -1,58 +1,70 @@
+var ONION = 0;
+var NOT = 1;
+
 var currentTitle;
+var number;
 var score = 0;
+var highscore = 0;
+var lastFiftyArticles = [];
 var onionButton = document.getElementById('onion-button');
 var notButton = document.getElementById('not-button');
 var titleElement = document.getElementById('article-title');
 var scoreElement = document.getElementById('score');
-var highscoreElement = document.getElementById('high-score');
-var snackbarContainer = document.querySelector('#toast-container');
-var lastFiftyArticles = [];
-var number;
+var highscoreElement = document.getElementById('high-score-value');
+var verdictElement = document.getElementById('verdict');
+var verdictResult = document.getElementById('verdict-result');
+var verdictDetail = document.getElementById('verdict-detail');
+var canStore = storageAvailable('localStorage');
 
-if (storageAvailable('localStorage')) {
-	var highscore = localStorage.getItem('onion-highscore');
-	highscoreElement.style.display = "block";
-	if (localStorage.getItem('onion-highscore')) {
-		highscoreElement.innerHTML = "High Score: " + highscore;
-	}
+if (canStore) {
+	highscore = Number(localStorage.getItem('onion-highscore')) || 0;
+	highscoreElement.textContent = highscore;
+	document.getElementById('high-score').hidden = false;
 }
 
-function toTitleCase(str) {
-    return str.replace(/\w\S*/g, function(txt){return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();});
-}
-
-setNewTitle();	
+setNewTitle();
 
 onionButton.addEventListener('click', function() {
-	guess(0);
-}, false);
+	guess(ONION);
+});
 
 notButton.addEventListener('click', function() {
-	guess(1);
-}, false);
+	guess(NOT);
+});
+
+document.addEventListener('keydown', function(e) {
+	if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+	if (e.key === 'ArrowLeft') guess(ONION);
+	if (e.key === 'ArrowRight') guess(NOT);
+});
+
+function toTitleCase(str) {
+	return str.replace(/\w\S*/g, function(txt) {
+		return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+	});
+}
 
 function guess(answer) {
 	var correct = answer === number;
-	snackbarContainer.MaterialSnackbar.showSnackbar({
-		message: correct ? 'You got it right!' : 'Nope, maybe next time.',
-		timeout: 1000
-	});
+	verdictElement.className = correct ? 'right' : 'wrong';
+	verdictResult.textContent = correct ? 'Right' : 'Wrong';
+	verdictDetail.textContent = (number === ONION ? 'The Onion: ' : 'Not The Onion: ') + toTitleCase(currentTitle);
 	if (correct) {
 		score += 1;
-		if (highscore !== undefined && score > highscore) {
+		scoreElement.textContent = score;
+		if (canStore && score > highscore) {
 			highscore = score;
 			localStorage.setItem('onion-highscore', highscore);
-			highscoreElement.innerHTML = "High Score: " + highscore;
+			highscoreElement.textContent = highscore;
 		}
-		scoreElement.innerHTML = score;
 	}
-	setNewTitle();
+	setNewTitle(answer);
 }
 
-function setNewTitle() {
+function setNewTitle(lastAnswer) {
 	// Pick the source first so it stays 50/50 even though the lists differ in size.
-	number = Math.round(Math.random());
-	var headlines = number === 0 ? HEADLINES.onion : HEADLINES.not;
+	number = Math.random() < 0.5 ? ONION : NOT;
+	var headlines = number === ONION ? HEADLINES.onion : HEADLINES.not;
 	do {
 		currentTitle = headlines[Math.floor(Math.random() * headlines.length)];
 	} while (lastFiftyArticles.indexOf(currentTitle) !== -1);
@@ -60,8 +72,16 @@ function setNewTitle() {
 	if (lastFiftyArticles.length > 50) {
 		lastFiftyArticles.shift();
 	}
-	titleElement.textContent = toTitleCase(currentTitle);
-	titleElement.style.display = "block";
+	showTitle(toTitleCase(currentTitle), lastAnswer);
+}
+
+function showTitle(title, lastAnswer) {
+	titleElement.textContent = title;
+	titleElement.className = title.length > 110 ? 'long' : title.length > 60 ? 'medium' : '';
+	if (lastAnswer !== undefined) {
+		void titleElement.offsetWidth; // restart the animation
+		titleElement.classList.add(lastAnswer === ONION ? 'from-left' : 'from-right');
+	}
 }
 
 function storageAvailable(type) {
