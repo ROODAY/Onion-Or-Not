@@ -1,13 +1,11 @@
-var currentArticle;
+var currentTitle;
 var score = 0;
 var onionButton = document.getElementById('onion-button');
 var notButton = document.getElementById('not-button');
 var titleElement = document.getElementById('article-title');
 var scoreElement = document.getElementById('score');
-var loaderElement = document.getElementById('loader');
 var highscoreElement = document.getElementById('high-score');
 var snackbarContainer = document.querySelector('#toast-container');
-var lastArticleLink = document.getElementById('last-article');
 var lastFiftyArticles = [];
 var number;
 
@@ -26,102 +24,44 @@ function toTitleCase(str) {
 setNewTitle();	
 
 onionButton.addEventListener('click', function() {
-	if (number === 0) {
-		var data = {
-			message: 'You got it right!',
-			timeout: 1000
-		};
-		snackbarContainer.MaterialSnackbar.showSnackbar(data);
-		lastArticleLink.href = currentArticle.url;
-		setNewTitle();
-		score += 1;
-		if (highscore !== undefined) {
-			if (score > highscore) {
-				highscore = score;
-				localStorage.setItem('onion-highscore', highscore);
-				highscoreElement.innerHTML = "High Score: " + highscore;
-			}
-		}	
-		scoreElement.innerHTML = score;
-	} else {
-		var data = {
-			message: 'Nope, maybe next time.',
-			timeout: 1000
-		};
-		snackbarContainer.MaterialSnackbar.showSnackbar(data);
-		lastArticleLink.href = currentArticle.url;
-		setNewTitle();
-	}
+	guess(0);
 }, false);
 
 notButton.addEventListener('click', function() {
-	if (number === 1) {
-		var data = {
-			message: 'You got it right!',
-			timeout: 1000
-		};
-		snackbarContainer.MaterialSnackbar.showSnackbar(data);
-		lastArticleLink.href = currentArticle.url;
-		setNewTitle();
-		score += 1;
-		if (highscore !== undefined) {
-			if (score > highscore) {
-				highscore = score;
-				localStorage.setItem('onion-highscore', highscore);
-				highscoreElement.innerHTML = "High Score: " + highscore;
-			}
-		}	
-		scoreElement.innerHTML = score;
-	} else {
-		var data = {
-			message: 'Nope, maybe next time.',
-			timeout: 1000
-		};
-		snackbarContainer.MaterialSnackbar.showSnackbar(data);
-		lastArticleLink.href = currentArticle.url;
-		setNewTitle();
-	}
+	guess(1);
 }, false);
 
-function setNewTitle() {
-	titleElement.style.display = "none";
-	loaderElement.style.display = "block";
-	number = Math.round(Math.random());
-	if (number === 0) {
-		reddit.random("theonion").fetch(function(res) {
-		    currentArticle = res[0].data.children[0].data;
-		    if (lastFiftyArticles.indexOf(currentArticle.title) > 0) {
-		    	setNewTitle();
-		    } else {
-		    	titleElement.innerHTML = toTitleCase(currentArticle.title);
-			    if (lastFiftyArticles.length < 50) {
-			    	lastFiftyArticles.push(currentArticle.title);
-			    } else {
-			    	lastFiftyArticles.shift();
-			    	lastFiftyArticles.push(currentArticle.title);
-			    }
-			    titleElement.style.display = "block";
-			    loaderElement.style.display = "none";
-		    }
-		});
-	} else {
-		reddit.random("nottheonion").fetch(function(res) {
-		    currentArticle = res[0].data.children[0].data;
-		    if (lastFiftyArticles.indexOf(currentArticle.title) > 0) {
-		    	setNewTitle();
-		    } else {
-				titleElement.innerHTML = toTitleCase(currentArticle.title);
-			    if (lastFiftyArticles.length < 50) {
-			    	lastFiftyArticles.push(currentArticle.title);
-			    } else {
-			    	lastFiftyArticles.shift();
-			    	lastFiftyArticles.push(currentArticle.title);
-			    }
-			    titleElement.style.display = "block";
-			    loaderElement.style.display = "none";
-		    } 
-		});
+function guess(answer) {
+	var correct = answer === number;
+	snackbarContainer.MaterialSnackbar.showSnackbar({
+		message: correct ? 'You got it right!' : 'Nope, maybe next time.',
+		timeout: 1000
+	});
+	if (correct) {
+		score += 1;
+		if (highscore !== undefined && score > highscore) {
+			highscore = score;
+			localStorage.setItem('onion-highscore', highscore);
+			highscoreElement.innerHTML = "High Score: " + highscore;
+		}
+		scoreElement.innerHTML = score;
 	}
+	setNewTitle();
+}
+
+function setNewTitle() {
+	// Pick the source first so it stays 50/50 even though the lists differ in size.
+	number = Math.round(Math.random());
+	var headlines = number === 0 ? HEADLINES.onion : HEADLINES.not;
+	do {
+		currentTitle = headlines[Math.floor(Math.random() * headlines.length)];
+	} while (lastFiftyArticles.indexOf(currentTitle) !== -1);
+	lastFiftyArticles.push(currentTitle);
+	if (lastFiftyArticles.length > 50) {
+		lastFiftyArticles.shift();
+	}
+	titleElement.textContent = toTitleCase(currentTitle);
+	titleElement.style.display = "block";
 }
 
 function storageAvailable(type) {
